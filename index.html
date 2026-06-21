@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Petlja</title>
+<meta name="theme-color" content="#EDEFEE" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Petlja" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<link rel="icon" href="favicon.png" />
+<style>
+  :root{
+    --bg:#EDEFEE; --surface:#FFFFFF; --ink:#1C2030; --muted:#8C909C;
+    --line:#E2E4E3; --cue:#3F6FA8; --reward:#B7841F; --done:#28795A;
+    --doneSoft:#E5F0EA; --flame:#D67F2A;
+    --p1:#C0492F; --p2:#B7841F; --p3:#3F6FA8; --buy:#28795A; --rok:#7A5BB0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .wrap{max-width:480px; margin:0 auto; padding:max(env(safe-area-inset-top),22px) 16px calc(112px + env(safe-area-inset-bottom)); position:relative; min-height:100vh}
+  button{font-family:inherit; cursor:pointer; border:none; background:none}
+  input,select{font-family:inherit}
+
+  header h1{font-size:22px; font-weight:800; letter-spacing:-.02em; margin:0}
+  .brandmark{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center}
+  .date{font-size:12.5px; color:var(--muted); margin:8px 0 0; text-transform:capitalize}
+
+  .prog{margin-top:12px}
+  .prog .row{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px}
+  .bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--done);border-radius:99px;transition:width .5s ease;width:0}
+
+  .tabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:#E2E4E3;margin:16px 0 16px}
+  .tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:12px;font-size:14px;font-weight:600;color:var(--muted);transition:.15s}
+  .tab.active{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .tab svg{width:16px;height:16px}
+
+  .list{display:flex;flex-direction:column;gap:10px}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:flex-start;gap:12px;box-shadow:0 1px 2px rgba(20,22,30,.04)}
+  .card.done{border-color:var(--doneSoft)}
+  .checkbtn{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:transparent;transition:transform .12s}
+  .checkbtn:active{transform:scale(.9)}
+  .checkbtn.on{background:var(--done);border-color:var(--done)}
+  .checkbtn svg{width:20px;height:20px;display:none}
+  .checkbtn.on svg{display:block; animation:pop .22s ease}
+  @keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+  .cbody{flex:1;text-align:left;min-width:0}
+  .croutine{font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:11.5px;line-height:1.1}
+  .loop .seg{display:inline-flex;align-items:center;gap:4px;max-width:130px}
+  .loop .seg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .loop svg{width:12px;height:12px;flex:0 0 auto}
+  .cue{color:var(--cue)} .reward{color:var(--reward)} .arrow{color:var(--muted);opacity:.7;width:11px;height:11px}
+
+  .streak{flex:0 0 auto;align-self:center;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:9px;background:#F2F3F2;color:var(--muted)}
+  .streak.hot{background:#FBEFDD;color:var(--flame)}
+  .streak svg{width:13px;height:13px}
+  .streak b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+
+  .empty{border:1px dashed var(--line);border-radius:18px;padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .empty h3{margin:0;font-size:15px} .empty p{margin:0;font-size:13px;color:var(--muted);max-width:250px}
+  .btn-primary{background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;margin-top:10px}
+  .btn-primary svg{width:16px;height:16px}
+
+  /* tasks */
+  .taskadd{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px;margin-bottom:4px}
+  .taskadd input{flex:1;min-width:0;border:none;outline:none;background:transparent;padding:6px 8px;font-size:15px;color:var(--ink)}
+  .catsel{flex:0 0 auto;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;padding:0 6px;height:36px}
+  .addbtn{flex:0 0 auto;width:36px;height:36px;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center}
+  .addbtn svg{width:18px;height:18px}
+
+  .seclabel{display:flex;align-items:center;gap:7px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:18px 4px 8px}
+  .seclabel .dot{width:8px;height:8px;border-radius:50%}
+  .seclabel b{font-weight:700;color:var(--ink);font-size:11px;letter-spacing:.04em}
+  .seclabel .cnt{margin-left:auto;font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace}
+
+  .trow{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:11px 14px}
+  .tcheck{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;transition:transform .12s}
+  .tcheck:active{transform:scale(.9)}
+  .tcheck.on{background:var(--done);border-color:var(--done)} .tcheck svg{width:15px;height:15px;display:none} .tcheck.on svg{display:block}
+  .tbody{flex:1;text-align:left;min-width:0}
+  .ttext{font-size:15px;word-break:break-word}
+  .ttext.done{color:var(--muted);text-decoration:line-through}
+  .due{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;padding:2px 7px;border-radius:6px;background:#F2F3F2;color:var(--muted);margin-top:5px}
+  .due svg{width:11px;height:11px}
+  .due.late{background:#F7E4E0;color:#B23B3B}
+  .tdel{flex:0 0 auto;width:30px;height:30px;display:grid;place-items:center;color:var(--muted)} .tdel svg{width:16px;height:16px}
+
+  /* FAB */
+  .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(20,22,30,.28);transition:transform .12s}
+  .fab:active{transform:translateX(-50%) scale(.95)} .fab svg{width:26px;height:26px}
+
+  /* sheet */
+  .overlay{position:fixed;inset:0;background:rgba(20,22,30,.32);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+  .sheet{width:100%;max-width:480px;background:var(--surface);border-radius:24px 24px 0 0;padding:12px 20px calc(24px + env(safe-area-inset-bottom));animation:slide .26s cubic-bezier(.2,.8,.2,1)}
+  @keyframes slide{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .grab{width:38px;height:4px;background:var(--line);border-radius:99px;margin:0 auto 14px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .sheet-head h2{margin:0;font-size:17px}
+  .xbtn{width:32px;height:32px;border-radius:50%;background:var(--bg);color:var(--muted);display:grid;place-items:center} .xbtn svg{width:18px;height:18px}
+  .field{margin-bottom:16px}
+  .field label{display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+  .field label svg{width:13px;height:13px}
+  .field input,.field select{width:100%;border-radius:12px;padding:12px 14px;font-size:15px;background:var(--bg);border:1px solid var(--line);outline:none;color:var(--ink)}
+  .field .hint{font-size:11px;color:var(--muted);margin:5px 2px 0}
+  .save{width:100%;margin-top:4px;border-radius:12px;padding:14px;font-weight:600;font-size:15px;background:var(--ink);color:#fff;transition:opacity .15s}
+  .save:disabled{opacity:.4}
+  .delete{width:100%;margin-top:8px;border-radius:12px;padding:12px;font-weight:500;font-size:14px;color:#B23B3B;display:flex;align-items:center;justify-content:center;gap:8px} .delete svg{width:16px;height:16px}
+
+  @media (prefers-reduced-motion: reduce){*{animation:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="brandmark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M17 2.1 21 6l-4 3.9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 21.9 3 18l4-3.9"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      </div>
+      <h1>Petlja</h1>
+    </div>
+    <p class="date mono" id="date"></p>
+    <div class="prog" id="prog" style="display:none">
+      <div class="row"><span class="mono" style="color:var(--muted)">Danas</span><span class="mono" id="progNum" style="color:var(--ink)">0/0</span></div>
+      <div class="bar"><i id="progBar"></i></div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" id="tabHabits" data-tab="habits">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.1 21 6l-4 3.9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 21.9 3 18l4-3.9"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      Navike
+    </button>
+    <button class="tab" id="tabTasks" data-tab="tasks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+      Zadaci
+    </button>
+  </div>
+
+  <div id="view"></div>
+
+  <button class="fab" id="fab" style="display:none" aria-label="Nova navika">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <div id="sheetMount"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var I = {
+    check:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    flame:function(on){return '<svg viewBox="0 0 24 24" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';},
+    zap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>',
+    gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
+    repeat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.1 21 6l-4 3.9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 21.9 3 18l4-3.9"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+    arrow:'<svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+    clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></svg>',
+    tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>'
+  };
+
+  /* ---- task sections (priority order) ---- */
+  var SECTIONS = [
+    {key:'p1',  label:'Prioritet 1',    color:'var(--p1)'},
+    {key:'p2',  label:'Prioritet 2',    color:'var(--p2)'},
+    {key:'p3',  label:'Prioritet 3',    color:'var(--p3)'},
+    {key:'buy', label:'Lista za kupit', color:'var(--buy)'},
+    {key:'rok', label:'Rokovi',         color:'var(--rok)'}
+  ];
+  var SHORT = {p1:'P1', p2:'P2', p3:'P3', buy:'Kupiti', rok:'Rok'};
+  function secOf(k){ for(var i=0;i<SECTIONS.length;i++){ if(SECTIONS[i].key===k) return SECTIONS[i]; } return SECTIONS[1]; }
+
+  /* ---- seed: Markove postojeće zadatke (čišćenje sobe namjerno izostavljeno) ---- */
+  var SEED = [
+    {prio:'p1', text:'Kupi ventilator', due:'Danas 15:30'},
+    {prio:'p1', text:'Istraži anti-ćelavljenje preko Claudea'},
+    {prio:'p1', text:'Pročitaj tekst o kananci'},
+    {prio:'p1', text:'Izmjeri koš i nabavi'},
+    {prio:'p1', text:'Premjesti velike videe na PC'},
+    {prio:'p2', text:'Promijeni pozadinu'},
+    {prio:'p2', text:'Syncaj Claude s Google Calendarom'},
+    {prio:'p2', text:'Notes s tableta'},
+    {prio:'p2', text:'Looksmaks rutina na GPT-u'},
+    {prio:'p3', text:'Doniraj IMBEGGAR'},
+    {prio:'p3', text:'Novi browser na fonu'},
+    {prio:'p3', text:'Vidi kakav je tablet i kaj ćeš s njim'},
+    {prio:'p3', text:'Očisti galeriju'},
+    {prio:'buy', text:'Lampa za sobu'},
+    {prio:'buy', text:'Maskica'},
+    {prio:'buy', text:'Bijeli lak za tenisice'},
+    {prio:'buy', text:'Parfem svakodnevni'},
+    {prio:'buy', text:'Dezinficijens, šprica i krpa za ploču'},
+    {prio:'rok', text:'Otkaži MC', due:'Rok: sri, 24. lip'},
+    {prio:'rok', text:'Otkaži Scribd', due:'Rok bio prije 4 dana', late:true}
+  ];
+
+  /* ---- storage ---- */
+  var mem = {};
+  function load(key, fb){
+    try{ var v = localStorage.getItem(key); return v===null? fb : JSON.parse(v); }
+    catch(e){ return (key in mem)? mem[key] : fb; }
+  }
+  function save(key, val){
+    try{ localStorage.setItem(key, JSON.stringify(val)); }
+    catch(e){ mem[key] = val; }
+  }
+
+  function fmt(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function today(){ return fmt(new Date()); }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+  function streak(history){
+    var n=0, d=new Date();
+    if(!history[fmt(d)]) d.setDate(d.getDate()-1);
+    while(history[fmt(d)]){ n++; d.setDate(d.getDate()-1); }
+    return n;
+  }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+
+  /* ---- state ---- */
+  var habits = load('petlja_habits', []);
+  var tasks  = load('petlja_tasks', null);
+  if(tasks === null){
+    if(!load('petlja_seeded', false)){
+      tasks = SEED.map(function(t){ return {id:uid(),text:t.text,prio:t.prio,due:t.due||'',late:!!t.late,done:false,createdAt:Date.now()}; });
+      save('petlja_tasks', tasks);
+      save('petlja_seeded', true);
+    } else { tasks = []; }
+  }
+  var tab = 'habits';
+  var sheet = null;
+  var lastCat = 'p2';
+
+  var view = document.getElementById('view');
+  var fab = document.getElementById('fab');
+  document.getElementById('date').textContent =
+    new Date().toLocaleDateString('hr-HR',{weekday:'long',day:'numeric',month:'long'});
+
+  /* ---- header ---- */
+  function renderHeader(){
+    var prog = document.getElementById('prog');
+    if(tab!=='habits' || habits.length===0){ prog.style.display='none'; return; }
+    prog.style.display='block';
+    var done = habits.filter(function(h){return h.history[today()];}).length;
+    document.getElementById('progNum').textContent = done+'/'+habits.length;
+    document.getElementById('progBar').style.width = (done/habits.length*100)+'%';
+  }
+
+  /* ---- habits ---- */
+  function habitCard(h){
+    var on = !!h.history[today()];
+    var s = streak(h.history);
+    var loop='';
+    if(h.cue || h.reward){
+      loop='<div class="loop">';
+      if(h.cue) loop+='<span class="seg cue">'+I.zap+'<span>'+esc(h.cue)+'</span></span>';
+      if(h.cue && h.reward) loop+=I.arrow;
+      if(h.reward) loop+='<span class="seg reward">'+I.gift+'<span>'+esc(h.reward)+'</span></span>';
+      loop+='</div>';
+    }
+    return '<div class="card'+(on?' done':'')+'">'
+      + '<button class="checkbtn'+(on?' on':'')+'" data-act="toggle" data-id="'+h.id+'" aria-label="Označi">'+I.check+'</button>'
+      + '<button class="cbody" data-act="edit" data-id="'+h.id+'"><div class="croutine">'+esc(h.routine)+'</div>'+loop+'</button>'
+      + '<div class="streak'+(s>0?' hot':'')+'">'+I.flame(s>0)+'<b>'+s+'</b></div>'
+      + '</div>';
+  }
+  function renderHabits(){
+    if(habits.length===0){
+      view.innerHTML='<div class="empty"><h3>Još nema navika</h3>'
+        +'<p>Svaka navika je petlja: okidač pokreće radnju, nagrada je drži živom. Dodaj prvu.</p>'
+        +'<button class="btn-primary" data-act="new">'+I.plus+'Nova navika</button></div>';
+      fab.style.display='none';
+    } else {
+      view.innerHTML='<div class="list">'+habits.map(habitCard).join('')+'</div>';
+      fab.style.display='grid';
+    }
+  }
+
+  /* ---- tasks ---- */
+  function taskRow(t){
+    var due='';
+    if(t.due) due='<span class="due'+(t.late?' late':'')+'">'+I.clock+esc(t.due)+'</span>';
+    return '<div class="trow">'
+      + '<button class="tcheck'+(t.done?' on':'')+'" data-act="ttoggle" data-id="'+t.id+'" aria-label="Završi">'+I.check+'</button>'
+      + '<button class="tbody" data-act="tedit" data-id="'+t.id+'">'
+        + '<div class="ttext'+(t.done?' done':'')+'">'+esc(t.text)+'</div>'+due
+      + '</button>'
+      + '<button class="tdel" data-act="tdel" data-id="'+t.id+'" aria-label="Obriši">'+I.trash+'</button>'
+      + '</div>';
+  }
+  function renderTasks(){
+    fab.style.display='none';
+    var opts='';
+    for(var i=0;i<SECTIONS.length;i++){
+      opts+='<option value="'+SECTIONS[i].key+'"'+(SECTIONS[i].key===lastCat?' selected':'')+'>'+SHORT[SECTIONS[i].key]+'</option>';
+    }
+    var html='<div class="taskadd"><input id="taskInput" placeholder="Dodaj zadatak…" />'
+      + '<select class="catsel" id="taskCat">'+opts+'</select>'
+      + '<button class="addbtn" data-act="tadd" aria-label="Dodaj">'+I.plus+'</button></div>';
+
+    if(tasks.length===0){
+      html+='<div class="empty"><h3>Nema zadataka</h3><p>Dodaj zadatak gore i odaberi prioritet.</p></div>';
+    } else {
+      SECTIONS.forEach(function(sec){
+        var inSec = tasks.filter(function(t){return t.prio===sec.key;});
+        if(inSec.length===0) return;
+        inSec.sort(function(a,b){ return (a.done?1:0)-(b.done?1:0); });
+        var openN = inSec.filter(function(t){return !t.done;}).length;
+        html+='<div class="seclabel"><span class="dot" style="background:'+sec.color+'"></span><b>'+sec.label+'</b><span class="cnt">'+openN+'</span></div>';
+        html+='<div class="list">'+inSec.map(taskRow).join('')+'</div>';
+      });
+    }
+    view.innerHTML=html;
+    var inp=document.getElementById('taskInput');
+    var cat=document.getElementById('taskCat');
+    if(cat) cat.addEventListener('change',function(){ lastCat=cat.value; });
+    if(inp) inp.addEventListener('keydown',function(e){ if(e.key==='Enter') addTask(); });
+  }
+
+  function render(){
+    document.getElementById('tabHabits').classList.toggle('active', tab==='habits');
+    document.getElementById('tabTasks').classList.toggle('active', tab==='tasks');
+    renderHeader();
+    if(tab==='habits') renderHabits(); else renderTasks();
+  }
+
+  /* ---- habit sheet ---- */
+  function field(label, icon, color, id, val, ph, hint){
+    return '<div class="field"><label style="color:'+color+'">'+icon+label+'</label>'
+      + '<input id="'+id+'" value="'+esc(val||'')+'" placeholder="'+ph+'" />'
+      + (hint?'<p class="hint">'+hint+'</p>':'')+'</div>';
+  }
+  function openSheet(data){
+    sheet = data;
+    document.getElementById('sheetMount').innerHTML='<div class="overlay" id="overlay"><div class="sheet">'
+      + '<div class="grab"></div>'
+      + '<div class="sheet-head"><h2>'+(data.mode==='edit'?'Uredi naviku':'Nova navika')+'</h2>'
+      + '<button class="xbtn" data-act="close" aria-label="Zatvori">'+I.x+'</button></div>'
+      + field('Okidač', I.zap, 'var(--cue)', 'fCue', data.cue, 'npr. Nakon jutarnje kave', 'Kad / gdje te navika pokreće.')
+      + field('Navika', I.repeat, 'var(--ink)', 'fRoutine', data.routine, 'npr. 15 min čitanja')
+      + field('Nagrada', I.gift, 'var(--reward)', 'fReward', data.reward, 'npr. Šalica čaja')
+      + '<button class="save" id="saveBtn" disabled>'+(data.mode==='edit'?'Spremi':'Dodaj naviku')+'</button>'
+      + (data.mode==='edit'?'<button class="delete" data-act="delHabit">'+I.trash+'Obriši naviku</button>':'')
+      + '</div></div>';
+    var r=document.getElementById('fRoutine'), sb=document.getElementById('saveBtn');
+    function chk(){ sb.disabled = r.value.trim().length===0; }
+    r.addEventListener('input', chk); chk();
+    sb.addEventListener('click', saveHabit);
+    document.getElementById('overlay').addEventListener('click',function(e){ if(e.target.id==='overlay') closeSheet(); });
+    setTimeout(function(){ r.focus(); }, 120);
+  }
+
+  /* ---- task sheet ---- */
+  function openTaskSheet(t){
+    sheet = {kind:'task', id:t.id};
+    var opts='';
+    for(var i=0;i<SECTIONS.length;i++){
+      opts+='<option value="'+SECTIONS[i].key+'"'+(SECTIONS[i].key===t.prio?' selected':'')+'>'+SECTIONS[i].label+'</option>';
+    }
+    document.getElementById('sheetMount').innerHTML='<div class="overlay" id="overlay"><div class="sheet">'
+      + '<div class="grab"></div>'
+      + '<div class="sheet-head"><h2>Uredi zadatak</h2><button class="xbtn" data-act="close" aria-label="Zatvori">'+I.x+'</button></div>'
+      + '<div class="field"><label style="color:var(--ink)">'+I.list+'Zadatak</label><input id="tfText" value="'+esc(t.text)+'" /></div>'
+      + '<div class="field"><label style="color:var(--ink)">'+I.tag+'Prioritet</label><select id="tfPrio">'+opts+'</select></div>'
+      + '<div class="field"><label style="color:var(--muted)">'+I.clock+'Rok / vrijeme (neobavezno)</label><input id="tfDue" value="'+esc(t.due||'')+'" placeholder="npr. sri, 24. lip" /></div>'
+      + '<button class="save" id="tSave">Spremi</button>'
+      + '<button class="delete" data-act="delTask">'+I.trash+'Obriši zadatak</button>'
+      + '</div></div>';
+    document.getElementById('tSave').addEventListener('click', saveTaskEdit);
+    document.getElementById('overlay').addEventListener('click',function(e){ if(e.target.id==='overlay') closeSheet(); });
+    setTimeout(function(){ document.getElementById('tfText').focus(); }, 120);
+  }
+  function closeSheet(){ sheet=null; document.getElementById('sheetMount').innerHTML=''; }
+
+  /* ---- actions ---- */
+  function toggleHabit(id){
+    habits = habits.map(function(h){
+      if(h.id!==id) return h;
+      var hist=Object.assign({}, h.history), k=today();
+      if(hist[k]) delete hist[k]; else hist[k]=true;
+      return Object.assign({}, h, {history:hist});
+    });
+    save('petlja_habits', habits); render();
+  }
+  function saveHabit(){
+    var cue=document.getElementById('fCue').value.trim();
+    var routine=document.getElementById('fRoutine').value.trim();
+    var reward=document.getElementById('fReward').value.trim();
+    if(!routine) return;
+    if(sheet.mode==='edit'){
+      habits=habits.map(function(h){ return h.id===sheet.id? Object.assign({},h,{cue:cue,routine:routine,reward:reward}):h; });
+    } else {
+      habits.push({id:uid(),cue:cue,routine:routine,reward:reward,history:{},createdAt:Date.now()});
+    }
+    save('petlja_habits', habits); closeSheet(); render();
+  }
+  function delHabit(){ habits=habits.filter(function(h){return h.id!==sheet.id;}); save('petlja_habits',habits); closeSheet(); render(); }
+
+  function addTask(){
+    var inp=document.getElementById('taskInput'); if(!inp) return;
+    var t=inp.value.trim(); if(!t) return;
+    var cat=document.getElementById('taskCat'); var prio=cat?cat.value:lastCat; lastCat=prio;
+    tasks.unshift({id:uid(),text:t,prio:prio,due:'',late:false,done:false,createdAt:Date.now()});
+    save('petlja_tasks', tasks); render();
+  }
+  function toggleTask(id){
+    tasks=tasks.map(function(t){ return t.id===id? Object.assign({},t,{done:!t.done}):t; });
+    save('petlja_tasks', tasks); render();
+  }
+  function delTask(id){ tasks=tasks.filter(function(t){return t.id!==id;}); save('petlja_tasks',tasks); render(); }
+  function saveTaskEdit(){
+    var text=document.getElementById('tfText').value.trim();
+    var prio=document.getElementById('tfPrio').value;
+    var due=document.getElementById('tfDue').value.trim();
+    if(!text){ delTask(sheet.id); closeSheet(); return; }
+    tasks=tasks.map(function(t){ return t.id===sheet.id? Object.assign({},t,{text:text,prio:prio,due:due,late:false}):t; });
+    save('petlja_tasks', tasks); closeSheet(); render();
+  }
+
+  /* ---- delegation ---- */
+  document.addEventListener('click', function(e){
+    var el=e.target.closest('[data-act]'); if(!el) return;
+    var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
+    if(act==='toggle') toggleHabit(id);
+    else if(act==='edit'){ var h=habits.find(function(x){return x.id===id;}); if(h) openSheet({mode:'edit',id:id,cue:h.cue,routine:h.routine,reward:h.reward}); }
+    else if(act==='new') openSheet({mode:'new'});
+    else if(act==='close') closeSheet();
+    else if(act==='delHabit') delHabit();
+    else if(act==='tadd') addTask();
+    else if(act==='ttoggle') toggleTask(id);
+    else if(act==='tdel') delTask(id);
+    else if(act==='tedit'){ var t=tasks.find(function(x){return x.id===id;}); if(t) openTaskSheet(t); }
+    else if(act==='delTask'){ delTask(sheet.id); closeSheet(); }
+  });
+  document.getElementById('tabHabits').addEventListener('click',function(){tab='habits';render();});
+  document.getElementById('tabTasks').addEventListener('click',function(){tab='tasks';render();});
+  fab.addEventListener('click',function(){openSheet({mode:'new'});});
+
+  render();
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+})();
+</script>
+</body>
+</html>
